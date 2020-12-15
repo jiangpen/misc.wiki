@@ -21,3 +21,33 @@ Device       Boot   Start     End Sectors  Size Id Type
 ```
 5) Now the image.img file has all info in, and can easy to distribute for 2G sdcard. To verify, do `dd if=image.img of=/dev/sdc bs=1M`
 to a sdcard to see if the data has been programmed successfully.
+
+# Build sd card image from docker 
+```
+sudo docker run -v /dev:/dev --privileged --hostname="Docker$(hostname)" -t -d --mount src="$(pwd)/$DHOME",target=/home,type=bind --name $BMN ubuntu:xenial 
+cat <<EOF |sudo docker exec --interactive $BMN bash -e
+apt-get update > /dev/null
+apt-get -q install --yes sudo  > /dev/null
+useradd -m -s /bin/sh pjiang
+echo pjiang:password | chpasswd
+usermod -aG sudo pjiang
+adduser pjiang sudo
+echo "$USER ALL=(ALL) NOPASSWD: ALL" | sudo EDITOR='tee -a' visudo
+echo "pjiang ALL=(ALL) NOPASSWD: ALL" | sudo EDITOR='tee -a' visudo
+EOF
+cat <<EOF |sudo docker exec -w /home/pjiang --interactive $BMN bash -e
+sudo su - pjiang
+cd /home/pjiang/
+set -e
+#clone code from git, must be a script, for example test.sh
+test.sh 
+EOF
+```
+# The test.sh
+```
+    cat /dev/zero | tr "\000" "\377"| dd count=2025848832 iflag=count_bytes of=2gb.img
+    mloop=$(sudo losetup -fP --show 2gb.img)
+    #run fdisk here to partition as normal sdcard, and dd data to image
+    bzip2 -9c 2gb.img  > "$bzname"
+    sudo losetup -d "$mloop"
+```
