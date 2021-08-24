@@ -1,4 +1,4 @@
-Welcome to the misc wiki!
+refer to https://www.golinuxcloud.com/openssl-create-certificate-chain-linux/
 
 `mkdir certs private;echo 01 > serial;touch index.txt;echo "pjiang" mypass.enc`
  
